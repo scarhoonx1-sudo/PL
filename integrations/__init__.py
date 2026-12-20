@@ -1,0 +1,1 @@
+"""Modular Instagram integration adapters."""

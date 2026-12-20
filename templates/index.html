@@ -1,0 +1,722 @@
+{% extends "base.html" %}
+{% block title %}SCAR IG PANEL · Dashboard{% endblock %}
+{% block body_class %}app-body{% endblock %}
+{% block body_attrs %}data-initial-view="{{ initial_view }}" data-initial-account-id="{{ initial_account_id or '' }}" data-panel-user="{{ user.username }}"{% endblock %}
+
+{% block content %}
+<div class="app-shell">
+  <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+  <!-- Sidebar Navigation -->
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-mark">S</div>
+      <div class="brand-text">
+        <span class="brand-title">SCAR IG PANEL</span>
+        <span class="brand-sub">Control Suite</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="Primary navigation">
+      <div class="nav-group-label">Core</div>
+      <button class="nav-item active" data-view="overview">
+        <span class="nav-icon">◈</span><span>Dashboard</span>
+      </button>
+      <button class="nav-item" data-view="accounts">
+        <span class="nav-icon">◎</span><span>Accounts</span>
+        <span id="nav-badge-accounts" class="nav-pill">0</span>
+      </button>
+
+      <div class="nav-group-label">Groups</div>
+      <button class="nav-item" data-view="single-group">
+        <span class="nav-icon">▣</span><span>Single Group</span>
+      </button>
+      <button class="nav-item" data-view="multi-group">
+        <span class="nav-icon">▦</span><span>Multi Group</span>
+      </button>
+
+      <div class="nav-group-label">Operations</div>
+      <button class="nav-item" data-view="messaging">
+        <span class="nav-icon">✉</span><span>Message Sender</span>
+      </button>
+      <button class="nav-item" data-view="rename">
+        <span class="nav-icon">✎</span><span>Name Changer</span>
+      </button>
+      <button class="nav-item" data-view="tasks">
+        <span class="nav-icon">⚡</span><span>Task Manager</span>
+        <span id="nav-badge-tasks" class="nav-pill nav-pill-accent">0</span>
+      </button>
+
+      <div class="nav-group-label">System</div>
+      <button class="nav-item" data-view="history">
+        <span class="nav-icon">▤</span><span>History</span>
+      </button>
+      <button class="nav-item" data-view="integrations">
+        <span class="nav-icon">◫</span><span>Integrations</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <div class="user-avatar">{{ user.username[:1]|upper }}</div>
+        <div class="user-meta">
+          <span class="user-name">{{ user.username }}</span>
+          <span class="user-role">Administrator</span>
+        </div>
+      </div>
+      <button id="btn-logout" class="btn btn-ghost btn-sm btn-block">Sign Out</button>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="main-column">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btn-menu-toggle" class="btn btn-ghost btn-icon mobile-only" aria-label="Open menu">☰</button>
+        <div>
+          <h2 id="page-title" class="page-title">Dashboard</h2>
+          <p id="page-subtitle" class="page-subtitle">Overview of accounts, tasks, and system health</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span id="sse-indicator" class="status-pill status-offline">
+          <span class="dot"></span><span id="sse-label">Console Connecting</span>
+        </span>
+        <button id="btn-global-stop-all" class="btn btn-danger-outline btn-sm">Stop All Tasks</button>
+        <button id="btn-topbar-add-account" class="btn btn-primary btn-sm">+ Add Account</button>
+      </div>
+    </header>
+
+    <main id="main-content" class="main-content">
+      <!-- VIEW: OVERVIEW -->
+      <section id="view-overview" class="view active">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Total Accounts</span>
+            <span id="kpi-accounts-total" class="kpi-value">0</span>
+            <span id="kpi-accounts-connected" class="kpi-meta text-emerald">0 connected</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Needs Attention</span>
+            <span id="kpi-accounts-attention" class="kpi-value">0</span>
+            <span class="kpi-meta">Expired, challenge or error</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Active Tasks</span>
+            <span id="kpi-tasks-active" class="kpi-value">0</span>
+            <span id="kpi-tasks-total" class="kpi-meta">0 total tasks</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Saved Groups</span>
+            <span id="kpi-groups-total" class="kpi-value">0</span>
+            <span class="kpi-meta">Across all accounts</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Messages Sent</span>
+            <span id="kpi-msg-success" class="kpi-value text-emerald">0</span>
+            <span id="kpi-msg-failed" class="kpi-meta text-rose">0 failed</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Renames Completed</span>
+            <span id="kpi-rename-success" class="kpi-value text-emerald">0</span>
+            <span id="kpi-rename-failed" class="kpi-meta text-rose">0 failed</span>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Accounts Overview</h3>
+              <button class="btn btn-ghost btn-sm" data-goto="accounts">Manage All →</button>
+            </div>
+            <div id="overview-accounts-body" class="panel-body"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Active &amp; Recent Tasks</h3>
+              <button class="btn btn-ghost btn-sm" data-goto="tasks">Task Manager →</button>
+            </div>
+            <div id="overview-tasks-body" class="panel-body"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Integration Readiness</h3>
+            <button class="btn btn-ghost btn-sm" data-goto="integrations">Full Matrix →</button>
+          </div>
+          <div id="overview-integrations-body" class="panel-body integration-pills"></div>
+        </div>
+      </section>
+
+      <!-- VIEW: ACCOUNTS -->
+      <section id="view-accounts" class="view">
+        <div class="toolbar">
+          <div>
+            <h3>Connected Instagram Accounts</h3>
+            <p class="muted">Each account keeps isolated settings, credentials, groups, and tasks.</p>
+          </div>
+          <div class="toolbar-actions">
+            <button id="btn-refresh-accounts" class="btn btn-secondary btn-sm">Refresh</button>
+            <button id="btn-add-account" class="btn btn-primary btn-sm">+ Add Account</button>
+          </div>
+        </div>
+        <div id="accounts-grid" class="account-grid"></div>
+      </section>
+
+      <!-- VIEW: DEDICATED ACCOUNT SETTINGS -->
+      <section id="view-account-settings" class="view">
+        <div class="toolbar">
+          <div class="toolbar-title-row">
+            <button class="btn btn-ghost btn-sm" data-goto="accounts">← Back to Accounts</button>
+            <div>
+              <h3 id="acct-settings-heading">Account Settings</h3>
+              <p id="acct-settings-sub" class="muted">Independent configuration</p>
+            </div>
+          </div>
+          <div class="toolbar-actions">
+            <button id="btn-acct-verify" class="btn btn-secondary btn-sm">Verify Session</button>
+            <button id="btn-acct-reconnect" class="btn btn-secondary btn-sm">Reconnect</button>
+            <button id="btn-acct-disconnect" class="btn btn-ghost btn-sm">Disconnect</button>
+            <button id="btn-acct-remove" class="btn btn-danger-outline btn-sm">Remove</button>
+          </div>
+        </div>
+
+        <div id="acct-status-banner" class="alert-banner hidden"></div>
+
+        <form id="acct-settings-form" class="settings-layout">
+          <div class="panel">
+            <div class="panel-header"><h3>Profile &amp; Account Status</h3></div>
+            <div class="panel-body form-grid">
+              <div class="field">
+                <label>Username</label>
+                <input id="set-username" type="text" disabled>
+              </div>
+              <div class="field">
+                <label>Display Name</label>
+                <input id="set-display-name" type="text" maxlength="100">
+              </div>
+              <div class="field">
+                <label>Connection Method</label>
+                <input id="set-method" type="text" disabled>
+              </div>
+              <div class="field">
+                <label>Integration Adapter</label>
+                <input id="set-integration" type="text" disabled>
+              </div>
+              <div class="field">
+                <label>Stored Credential</label>
+                <input id="set-cred-hint" type="text" disabled>
+              </div>
+              <div class="field">
+                <label>Session Status</label>
+                <input id="set-session-status" type="text" disabled>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><h3>Messaging Configuration</h3></div>
+            <div class="panel-body form-stack">
+              <div class="field">
+                <label for="set-message-text">Message Text</label>
+                <textarea id="set-message-text" rows="4" maxlength="1000" placeholder="Enter message text for this account only..."></textarea>
+              </div>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="set-messaging-mode">Messaging Mode</label>
+                  <select id="set-messaging-mode">
+                    <option value="single">Single Group</option>
+                    <option value="multi">Multi Group</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="set-single-thread">Single Group / Thread ID</label>
+                  <input id="set-single-thread" type="text" placeholder="e.g. 340282366841710300...">
+                </div>
+                <div class="field">
+                  <label for="set-message-repeat">Repeat Cycles</label>
+                  <input id="set-message-repeat" type="number" min="1" max="1000">
+                </div>
+                <div class="field checkbox-field">
+                  <label class="checkbox-label">
+                    <input id="set-auto-stop" type="checkbox">
+                    <span>Auto-stop task on API error</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><h3>Rename Configuration (Separate)</h3></div>
+            <div class="panel-body form-grid">
+              <div class="field">
+                <label for="set-custom-name">Custom Group Name</label>
+                <input id="set-custom-name" type="text" maxlength="80" placeholder="New group name">
+              </div>
+              <div class="field">
+                <label for="set-rename-mode">Rename Mode</label>
+                <select id="set-rename-mode">
+                  <option value="single">Single Group</option>
+                  <option value="multi">Multi Group</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="set-rename-delay">Rename Delay (seconds)</label>
+                <input id="set-rename-delay" type="number" step="0.5" min="1" max="3600">
+              </div>
+              <div class="field">
+                <label for="set-rename-repeat">Rename Repeat Cycles</label>
+                <input id="set-rename-repeat" type="number" min="1" max="500">
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><h3>Speed, Cooldown &amp; Schedule Limits</h3></div>
+            <div class="panel-body form-grid">
+              <div class="field">
+                <label for="set-message-delay">Message Delay (seconds)</label>
+                <input id="set-message-delay" type="number" step="0.5" min="1" max="3600">
+              </div>
+              <div class="field">
+                <label for="set-max-rpm">Max Requests / Minute</label>
+                <input id="set-max-rpm" type="number" min="1" max="60">
+              </div>
+              <div class="field">
+                <label for="set-cooldown-after">Cooldown After N Messages</label>
+                <input id="set-cooldown-after" type="number" min="0" max="500">
+              </div>
+              <div class="field">
+                <label for="set-cooldown-sec">Cooldown Duration (seconds)</label>
+                <input id="set-cooldown-sec" type="number" step="1" min="0" max="7200">
+              </div>
+              <div class="field checkbox-field">
+                <label class="checkbox-label">
+                  <input id="set-schedule-enabled" type="checkbox">
+                  <span>Enable UTC Schedule Window</span>
+                </label>
+              </div>
+              <div class="field">
+                <label>Window (UTC HH:MM)</label>
+                <div class="inline-pair">
+                  <input id="set-schedule-start" type="text" placeholder="09:00" maxlength="5">
+                  <span class="muted">to</span>
+                  <input id="set-schedule-end" type="text" placeholder="21:00" maxlength="5">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-action-bar">
+            <div class="quick-task-btns">
+              <button type="button" id="btn-acct-start-msg" class="btn btn-secondary btn-sm">Start Message Task</button>
+              <button type="button" id="btn-acct-start-rename" class="btn btn-secondary btn-sm">Start Rename Task</button>
+              <button type="button" id="btn-acct-stop-tasks" class="btn btn-danger-outline btn-sm">Stop Account Tasks</button>
+            </div>
+            <button type="submit" id="btn-save-settings" class="btn btn-primary">Save Account Settings</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- VIEW: SINGLE GROUP -->
+      <section id="view-single-group" class="view">
+        <div class="panel">
+          <div class="panel-header"><h3>Single Group Entry &amp; Validation</h3></div>
+          <div class="panel-body form-stack">
+            <div class="form-grid">
+              <div class="field">
+                <label for="sg-account">Instagram Account</label>
+                <select id="sg-account" class="account-selector"></select>
+              </div>
+              <div class="field">
+                <label for="sg-thread-id">Group / Thread ID</label>
+                <div class="input-with-btn">
+                  <input id="sg-thread-id" type="text" placeholder="Enter numeric or Graph conversation ID">
+                  <button type="button" id="btn-sg-validate" class="btn btn-secondary btn-sm">Validate</button>
+                  <button type="button" id="btn-sg-details" class="btn btn-secondary btn-sm">Fetch Details</button>
+                </div>
+                <span id="sg-validation-note" class="field-hint"></span>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="sg-group-name">Optional Label / Name</label>
+                <input id="sg-group-name" type="text" maxlength="80" placeholder="Custom label for reference">
+              </div>
+              <div class="field align-end">
+                <button type="button" id="btn-sg-add" class="btn btn-primary">Add Single Group</button>
+              </div>
+            </div>
+            <div id="sg-details-card" class="info-card hidden"></div>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div class="panel">
+            <div class="panel-header"><h3>Add Multiple Manual IDs</h3></div>
+            <div class="panel-body form-stack">
+              <div class="field">
+                <label for="sg-bulk-ids">One Group/Thread ID per line (optional: <code>id,name</code>)</label>
+                <textarea id="sg-bulk-ids" rows="4" placeholder="3402823668417103001&#10;3402823668417103002,Team Chat"></textarea>
+              </div>
+              <button type="button" id="btn-sg-bulk-add" class="btn btn-secondary">Validate &amp; Add All</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><h3>Quick Single-Group Task Controls</h3></div>
+            <div class="panel-body form-stack">
+              <div class="field">
+                <label for="sg-msg-text">Message Text</label>
+                <textarea id="sg-msg-text" rows="2" placeholder="Message for this single group"></textarea>
+              </div>
+              <div class="inline-actions">
+                <button type="button" id="btn-sg-start-msg" class="btn btn-primary btn-sm">Start Message Task</button>
+                <button type="button" id="btn-sg-stop-msg" class="btn btn-danger-outline btn-sm">Stop Active</button>
+              </div>
+              <hr class="divider">
+              <div class="field">
+                <label for="sg-rename-name">Custom Group Name</label>
+                <input id="sg-rename-name" type="text" maxlength="80" placeholder="New title for this group">
+              </div>
+              <div class="inline-actions">
+                <button type="button" id="btn-sg-start-rename" class="btn btn-secondary btn-sm">Start Rename Task</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><h3>Saved Manual Groups</h3></div>
+          <div id="sg-table-body" class="panel-body"></div>
+        </div>
+      </section>
+
+      <!-- VIEW: MULTI GROUP -->
+      <section id="view-multi-group" class="view">
+        <div class="panel">
+          <div class="panel-body multi-toolbar">
+            <div class="field compact">
+              <label for="mg-account">Instagram Account</label>
+              <select id="mg-account" class="account-selector"></select>
+            </div>
+            <button type="button" id="btn-gc-fetch" class="btn btn-primary btn-gc-fetch">
+              ⟳ GC FETCH
+            </button>
+            <div class="field compact grow">
+              <label for="mg-search">Search Groups</label>
+              <input id="mg-search" type="search" placeholder="Search by group name or thread ID...">
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div class="purpose-tabs">
+              <button type="button" class="tab-btn active" data-purpose="messaging">Messaging Selection</button>
+              <button type="button" class="tab-btn" data-purpose="rename">Rename Selection</button>
+            </div>
+            <div class="toolbar-actions">
+              <span id="mg-selected-count" class="muted">0 selected</span>
+              <button type="button" id="btn-mg-select-all" class="btn btn-ghost btn-sm">Select All</button>
+              <button type="button" id="btn-mg-deselect-all" class="btn btn-ghost btn-sm">Deselect All</button>
+              <button type="button" id="btn-mg-save-selection" class="btn btn-primary btn-sm">Save Selected</button>
+            </div>
+          </div>
+          <div id="mg-groups-body" class="panel-body"></div>
+        </div>
+      </section>
+
+      <!-- VIEW: MESSAGE SENDER -->
+      <section id="view-messaging" class="view">
+        <div class="split-grid">
+          <div class="panel">
+            <div class="panel-header"><h3>Message Sender</h3></div>
+            <div class="panel-body form-stack">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="msg-account">Account</label>
+                  <select id="msg-account" class="account-selector"></select>
+                </div>
+                <div class="field">
+                  <label for="msg-mode">Target Mode</label>
+                  <select id="msg-mode">
+                    <option value="message_single">Single Group</option>
+                    <option value="message_multi">Multi Group (Saved Selection)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field" id="msg-single-target-wrap">
+                <label for="msg-thread-id">Single Group / Thread ID (optional override)</label>
+                <input id="msg-thread-id" type="text" placeholder="Leave blank to use account's configured single group">
+              </div>
+              <div class="field">
+                <label for="msg-text">Message Text</label>
+                <textarea id="msg-text" rows="4" maxlength="1000" placeholder="Write the message to send..."></textarea>
+              </div>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="msg-delay">Delay (seconds)</label>
+                  <input id="msg-delay" type="number" step="0.5" min="1" max="3600">
+                </div>
+                <div class="field">
+                  <label for="msg-repeat">Repeat Cycles</label>
+                  <input id="msg-repeat" type="number" min="1" max="1000" value="1">
+                </div>
+              </div>
+              <div class="inline-actions">
+                <button type="button" id="btn-msg-start" class="btn btn-primary">Start Messaging Task</button>
+                <button type="button" id="btn-msg-stop" class="btn btn-danger-outline">Stop Active Task</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><h3>Live Messaging Status</h3></div>
+            <div id="msg-live-status" class="panel-body"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><h3>Recent Message History</h3></div>
+          <div id="msg-history-body" class="panel-body"></div>
+        </div>
+      </section>
+
+      <!-- VIEW: RENAME MANAGER -->
+      <section id="view-rename" class="view">
+        <div class="split-grid">
+          <div class="panel">
+            <div class="panel-header"><h3>Group Name Changer</h3></div>
+            <div class="panel-body form-stack">
+              <div id="rename-support-note" class="alert-banner hidden"></div>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="ren-account">Account</label>
+                  <select id="ren-account" class="account-selector"></select>
+                </div>
+                <div class="field">
+                  <label for="ren-mode">Target Mode</label>
+                  <select id="ren-mode">
+                    <option value="rename_single">Single Group</option>
+                    <option value="rename_multi">Multi Group (Saved Selection)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field" id="ren-single-target-wrap">
+                <label for="ren-thread-id">Single Group / Thread ID (optional override)</label>
+                <input id="ren-thread-id" type="text" placeholder="Leave blank to use configured target">
+              </div>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="ren-name">Custom Group Name</label>
+                  <input id="ren-name" type="text" maxlength="80" placeholder="Enter new group title">
+                </div>
+                <div class="field">
+                  <label for="ren-delay">Rename Delay (seconds)</label>
+                  <input id="ren-delay" type="number" step="0.5" min="1" max="3600">
+                </div>
+              </div>
+              <div class="inline-actions">
+                <button type="button" id="btn-ren-start" class="btn btn-primary">Start Rename Task</button>
+                <button type="button" id="btn-ren-stop" class="btn btn-danger-outline">Stop Active Task</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><h3>Live Rename Status</h3></div>
+            <div id="ren-live-status" class="panel-body"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><h3>Recent Rename History</h3></div>
+          <div id="ren-history-body" class="panel-body"></div>
+        </div>
+      </section>
+
+      <!-- VIEW: TASK MANAGER -->
+      <section id="view-tasks" class="view">
+        <div class="toolbar">
+          <div>
+            <h3>Task Manager</h3>
+            <p class="muted">Live task execution with duplicate prevention and clean shutdown.</p>
+          </div>
+          <div class="toolbar-actions">
+            <button id="btn-refresh-tasks" class="btn btn-secondary btn-sm">Refresh</button>
+            <button id="btn-tasks-stop-all" class="btn btn-danger-outline btn-sm">Stop All Tasks</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div id="tasks-table-body" class="panel-body"></div>
+        </div>
+      </section>
+
+      <!-- VIEW: HISTORY -->
+      <section id="view-history" class="view">
+        <div class="toolbar">
+          <div class="inline-actions">
+            <select id="hist-account" class="compact-select"><option value="">All Accounts</option></select>
+            <select id="hist-type" class="compact-select">
+              <option value="">All Operations</option>
+              <option value="message">Messages</option>
+              <option value="rename">Renames</option>
+            </select>
+            <select id="hist-status" class="compact-select">
+              <option value="">All Statuses</option>
+              <option value="success">Success</option>
+              <option value="failed">Failed</option>
+            </select>
+            <button id="btn-refresh-history" class="btn btn-secondary btn-sm">Apply</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div id="history-table-body" class="panel-body"></div>
+        </div>
+      </section>
+
+      <!-- VIEW: INTEGRATIONS -->
+      <section id="view-integrations" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Instagram Integration Evaluation &amp; Runtime Status</h3>
+            <span class="muted">No undocumented bypasses or fake fallbacks</span>
+          </div>
+          <div id="integrations-matrix-body" class="panel-body"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Docked Persistent Live Console -->
+    <section id="live-console" class="live-console">
+      <div class="console-header">
+        <div class="console-title-row">
+          <span class="console-title">▸ LIVE CONSOLE</span>
+          <span id="console-count" class="console-badge">0 events</span>
+          <div class="console-filters">
+            <button class="filter-pill active" data-level="all">All</button>
+            <button class="filter-pill" data-level="info">Info</button>
+            <button class="filter-pill" data-level="success">Success</button>
+            <button class="filter-pill" data-level="warning">Warn</button>
+            <button class="filter-pill" data-level="error">Error</button>
+          </div>
+        </div>
+        <div class="console-actions">
+          <label class="console-toggle">
+            <input id="console-autoscroll" type="checkbox" checked>
+            <span>Auto-scroll</span>
+          </label>
+          <button id="btn-console-clear" class="btn btn-ghost btn-xs">Clear Logs</button>
+          <button id="btn-console-toggle" class="btn btn-ghost btn-xs">Minimize</button>
+        </div>
+      </div>
+      <div id="console-output" class="console-output" role="log" aria-live="polite"></div>
+    </section>
+  </div>
+</div>
+
+<!-- Add / Reconnect Account Modal -->
+<div id="account-modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-backdrop" data-close-modal="account-modal"></div>
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 id="account-modal-title">Add Instagram Account</h3>
+      <button type="button" class="btn btn-ghost btn-xs" data-close-modal="account-modal">✕</button>
+    </div>
+    <form id="account-modal-form" class="modal-body form-stack" autocomplete="off">
+      <input type="hidden" id="modal-account-id" value="">
+      <div class="form-grid">
+        <div class="field">
+          <label for="modal-username">Instagram Username</label>
+          <input id="modal-username" type="text" required placeholder="e.g. brand_account">
+        </div>
+        <div class="field">
+          <label for="modal-display-name">Display Label</label>
+          <input id="modal-display-name" type="text" placeholder="Optional label">
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="modal-method">Connection Method</label>
+          <select id="modal-method">
+            <option value="graph_api">Graph API Access Token (Official)</option>
+            <option value="session_id">Session ID Login</option>
+            <option value="credentials">Username &amp; Password Login</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="modal-integration">Integration Adapter</label>
+          <select id="modal-integration">
+            <option value="meta_graph">Instagram Graph API (Official)</option>
+            <option value="instagrapi">Instagrapi SDK (Optional)</option>
+          </select>
+        </div>
+      </div>
+      <div id="modal-method-hint" class="field-note"></div>
+
+      <div id="cred-wrap-graph" class="form-stack">
+        <div class="field">
+          <label for="modal-access-token">Graph API Access Token</label>
+          <input id="modal-access-token" type="password" placeholder="Stored encrypted at rest">
+        </div>
+        <div class="field">
+          <label for="modal-ig-user-id">Instagram User ID (optional)</label>
+          <input id="modal-ig-user-id" type="text" placeholder="Auto-detected on verification">
+        </div>
+      </div>
+
+      <div id="cred-wrap-session" class="form-stack hidden">
+        <div class="field">
+          <label for="modal-session-id">Instagram Session ID</label>
+          <input id="modal-session-id" type="password" placeholder="Never logged or exposed in frontend">
+        </div>
+      </div>
+
+      <div id="cred-wrap-credentials" class="form-stack hidden">
+        <div class="field">
+          <label for="modal-password">Instagram Password</label>
+          <input id="modal-password" type="password" placeholder="Stored encrypted at rest">
+        </div>
+      </div>
+
+      <label class="checkbox-label">
+        <input id="modal-verify-now" type="checkbox" checked>
+        <span>Attempt session verification immediately after saving</span>
+      </label>
+
+      <div id="modal-error" class="form-alert hidden"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="account-modal">Cancel</button>
+        <button type="submit" id="modal-submit-btn" class="btn btn-primary">Save Account</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Reusable Confirm Modal -->
+<div id="confirm-modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-backdrop" data-close-modal="confirm-modal"></div>
+  <div class="modal-dialog modal-sm">
+    <div class="modal-header">
+      <h3 id="confirm-title">Confirm Action</h3>
+      <button type="button" class="btn btn-ghost btn-xs" data-close-modal="confirm-modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <p id="confirm-message" class="muted"></p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" data-close-modal="confirm-modal">Cancel</button>
+      <button type="button" id="confirm-accept-btn" class="btn btn-danger">Confirm</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/console.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Setup' if mode == 'setup' else 'Sign In' }} · SCAR IG PANEL{% endblock %}
+{% block body_class %}auth-body{% endblock %}
+{% block body_attrs %}data-auth-mode="{{ mode }}" data-next-url="{{ next_url|default('/dashboard') }}"{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="brand-mark">S</div>
+      <div>
+        <h1>SCAR IG PANEL</h1>
+        <p>Multi-Account Instagram Management</p>
+      </div>
+    </div>
+
+    {% if mode == 'setup' %}
+    <div class="auth-heading">
+      <h2>Create Admin Account</h2>
+      <p>Set up your administrator credentials to secure this panel before connecting any Instagram accounts.</p>
+    </div>
+    <form id="auth-form" class="form-stack" autocomplete="off">
+      <div class="field">
+        <label for="auth-username">Admin Username</label>
+        <input id="auth-username" name="username" type="text" required minlength="3" maxlength="32" placeholder="e.g. admin" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="auth-password">Password</label>
+        <input id="auth-password" name="password" type="password" required minlength="8" maxlength="128" placeholder="Minimum 8 characters" autocomplete="new-password">
+      </div>
+      <div class="field">
+        <label for="auth-confirm">Confirm Password</label>
+        <input id="auth-confirm" name="confirm_password" type="password" required minlength="8" maxlength="128" placeholder="Re-enter password" autocomplete="new-password">
+      </div>
+      <div id="auth-error" class="form-alert hidden"></div>
+      <button id="auth-submit" type="submit" class="btn btn-primary btn-block">Create Admin &amp; Enter Panel</button>
+    </form>
+    {% else %}
+    <div class="auth-heading">
+      <h2>Sign In</h2>
+      <p>Enter your panel administrator credentials to manage accounts and tasks.</p>
+    </div>
+    <form id="auth-form" class="form-stack" autocomplete="off">
+      <div class="field">
+        <label for="auth-username">Username</label>
+        <input id="auth-username" name="username" type="text" required placeholder="Admin username" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="auth-password">Password</label>
+        <input id="auth-password" name="password" type="password" required placeholder="Your password" autocomplete="current-password">
+      </div>
+      <div id="auth-error" class="form-alert hidden"></div>
+      <button id="auth-submit" type="submit" class="btn btn-primary btn-block">Sign In to Dashboard</button>
+    </form>
+    {% endif %}
+
+    <div class="auth-footer">
+      <span>Encrypted credential storage</span>
+      <span>•</span>
+      <span>CSRF protected</span>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+{% endblock %}
